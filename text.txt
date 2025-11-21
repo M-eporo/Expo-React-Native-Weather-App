@@ -1,0 +1,196 @@
+*** Expoプロジェクトの立ち上げ ***
+1.プロジェクトの作成
+npx create-expo-app --template blank-typescript weather-app
+
+2.必要なパッケージをインストール
+npx expo install expo-router react-native-safe-area-context react-native-screens expo-linking expo-constants expo-status-bar
+
+3.package.jsonにエントリーポイントを設定する
+"main": "expo-router/entry",
+
+4.app.jsonのschemaを設定する。
+"schema": "weather-app",
+
+5.babel.config.jsを作成する
+    module.exports = function(api) {
+        api.cache(true);
+        return (
+            presets: ["babel-preset-expo"],
+        );
+    };
+
+6.キャッシュをクリアして、プロジェクトを再起動する
+npx expo start --clear
+
+7.appディレクトリを作成する
+  index.tsとApp.tsxは削除する
+
+************************************************************************
+*** Expoの依存関係の確認 ***
+
+npx expo-doctor を実行
+
+*************************************************************************
+*** 環境変数 ***
+
+1.次のコマンドを実行
+npx expo install expo-constants
+npm install dotenv --save
+
+2.envを作成し環境変数を記載
+
+3.app.config.jsを作成、次のコードを記載する
+    import "dotenv/config";
+    export default ({config}) => ({
+        ...config,
+        extra: {
+            weatherApiKey: process.env.WEATHER_API_KEY
+        }
+    });
+
+4.環境変数を使うファイルでインポートする
+    import Constants from "expo-constants";
+    const { weatherApiKey } = Constants.expoConfig?.extra || {};
+    console.log(weatherApiKey);
+
+    = react-native-dotenvによる方法 =
+    1 :  .envファイルに環境変数を入力
+    2 : react-native-dotenvをインストール
+    3 : babel.config.jsに以下を設定。
+        module.exports = function (api) {
+            api.cache(true);
+            return {
+                presets: ['babel-preset-expo'],
+                plugins: [
+                ["module:react-native-dotenv", {
+                    "moduleName": "@env",
+                    "path": ".env",
+                    "blacklist": null,
+                    "whitelist": null,
+                    "safe": false,
+                    "allowUndefined": true
+                }]
+                ]
+            };
+        };
+    4 : env.d.tsをに型定義を作成
+        declare module "@env" {
+            export const API_KEY: string;
+        }
+    5 : tsconfig.ts に以下を設定が必要なこともある
+        "include": ["src", "env.d.ts"]
+
+    6 : 環境変数を使用するファイルでインポートする
+        import { API_KEY } from "@env";
+*************************************************************************
+
+*** Gluestack-ui ***
+
+1.次のコマンドを実行
+#コア
+npx expo install @gluestack-ui/themed @gluestack-ui/config
+#依存
+npx expo install react-native-svg react-native-gesture-handler
+# スタイリング（gluestack は NativeWind を利用）
+npx expo install nativewind
+npm i -D tailwindcss
+
+2.Babelの設定 --要らないかもしれない
+module.exports = function (api) {
+  api.cache(true);
+  return {
+    presets: ["babel-preset-expo"],
+    plugins: ["nativewind/babel"],   // ← 追加
+  };
+};
+
+3.Tailwind設定 / tailwind.config.js
+/** @type {import('tailwindcss').Config} */
+module.exports = {
+  content: ["./App.{js,jsx,ts,tsx}", "./app/**/*.{js,jsx,ts,tsx}", "./src/**/*.{js,jsx,ts,tsx}"],
+  presets: [require("@gluestack-ui/tailwind-config/preset")], // gluestack プリセット
+};
+
+4.プロバイダーでラップ
+今回のアプリでは、ルートの_layout.tsxで使用
+import { GluestackUIProvider } from "@gluestack-ui/themed";
+import { config } from "@gluestack-ui/config";
+
+export default function App() {
+  return (
+    <GluestackUIProvider config={config}>
+      {/* ここにルーターや画面 */}
+    </GluestackUIProvider>
+  );
+}
+
+5.Buttonを使う
+import { Button, ButtonText } from "@gluestack-ui/themed";
+
+export function SubmitButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Button action="primary" variant="solid" size="md" onPress={onPress}>
+      <ButtonText>送信</ButtonText>
+    </Button>
+  );
+}
+
+**
+*
+内部的に TailwindCSS (NativeWind) を利用している。
+ただしWebのTailwindと違ってReact Native 用に調整されたもの。
+普通の Tailwind のように className="bg-blue-500 p-4" も、
+さらに gluestack 独自の variant / size / action プロップでテーマ管理ができます
+従来のようにstyle={{}}でも可能。
+
+
+*************************************************************************
+
+*** Tabs.Screen ***
+Tabs.Screenに渡すname属性は、相対パスではない。
+これはファイル構造に基づいた命名規則。
+name には ファイルツリー上の位置 をそのまま書く。
+
+*** Stack.Screens ***
+こちらもTabs.Screenと同じ
+
+
+*************************************************************************
+
+*************************************************************************
+
+*** SQLite ***
+
+**getAllAsync(source:string, params:SQLiteBinfParams)
+  Returns:Promise<T[]>
+
+  // For unnamed parameters, you pass values in an array.
+db.getAllAsync('SELECT * FROM test WHERE intValue = ? AND name = ?', [1, 'Hello']);
+
+// For unnamed parameters, you pass values in variadic arguments.
+db.getAllAsync('SELECT * FROM test WHERE intValue = ? AND name = ?', 1, 'Hello');
+
+// For named parameters, you should pass values in object.
+db.getAllAsync('SELECT * FROM test WHERE intValue = $intValue AND name = $name', { $intValue: 1, $name: 'Hello' });
+
+**withTransactionAsync(task: () => Promice<void>)
+  task = An async function to execute within a transaction.
+  Retunrs: Promice<void>
+Execute a transaction and automatically commit/rollback based on the task result.
+  
+
+*************************************************************************
+
+*** Next ***
+ルーティンの設定
+Firestore、Sqliteの設定
+24時間天気の時間の設定がおかしい
+お気に入りリストの並び替え
+apiのデータ取得関数はエラーを戻り値として返せたほうがいいのか？
+
+*** 1 ***
+Expo router は、デフォルトエクスポートのReactコンポーネント出なければアンマッチルートになる
+
+*** 2 ***
+React-NativeのButtonコンポーネントは、スタイル付けができない。
+gluestack-uiなどの外部ライブラリーを使用するか、Pressable等で代用する
