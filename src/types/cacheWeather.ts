@@ -1,12 +1,15 @@
-export type cachedListData = {
+export type cacheData = {
     id: number;
     region: string;
-    temp_c: number;
-    condition: string;
-    max_temp: number;
-    min_temp: number;
-} | null[];
+    temp_c: number | undefined;
+    condition: string | undefined;
+    max_temp: number | undefined;
+    min_temp: number | undefined;
+} | null;
 
+export type cachedListData = {
+    cachedListData: cacheData[];
+}
 export type cacheResponse = {
     location: {
         region: string;

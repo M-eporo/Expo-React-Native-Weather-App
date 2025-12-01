@@ -18,6 +18,7 @@ export async  function refreshWeather(regions: FavoriteRegionSchema[]) {
                 if(cached && !isStale(cached.fetched_at)) return;
 
                 //apiを呼ぶ
+                console.log("cacheを更新します。");
                 const data: WeatherApiResponse = await getWeatherForCache(region.region);
 
                 //cacheの更新

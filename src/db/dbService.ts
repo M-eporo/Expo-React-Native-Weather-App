@@ -1,5 +1,6 @@
 import * as SQLite from 'expo-sqlite';
-import * as FileSystem from "expo-file-system";
+import FileSystem from "expo-file-system";
+import { documentDirectory } from "expo-file-system";
 
 
 export type sqlArg = {
@@ -9,14 +10,6 @@ export type sqlArg = {
 const DB_NAME = "WeatherAPP.db";
 let dbInstance: SQLite.SQLiteDatabase | null = null;
 
-const getDbFilePath = () => {
-    const base = FileSystem.documentDirectory;
-    if (!base) throw new Error("documentDirectory が取得できません（Expo環境を確認）");
-
-    // Expo SQLite のDBは documentDirectory/SQLite/ 配下
-    return `${base}SQLite/${DB_NAME}`;
-}
-    
 /**
  * データベースインスタンスを取得（シングルトン）
  * @returns DBインスタンス
@@ -28,7 +21,6 @@ const getDatabase = async (): Promise<SQLite.SQLiteDatabase> => {
         await dbInstance.execAsync('PRAGMA journal_mode = WAL');
         await dbInstance.execAsync('PRAGMA foreign_keys = ON');
         console.log('Database opened successfully');
-        
     }
     return dbInstance;
 };

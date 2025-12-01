@@ -1,15 +1,15 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { FavoriteRegion } from "../../types/favoriteRegion";
+import { FavoriteRegion } from "../../types/favoriteRegion"
 
 type InitListState = {
     initListState: FavoriteRegion[];
 }
 
 const initialState: InitListState = {
-    initListState: [],
+    initListState: []
 };
 
-const initWListSlice = createSlice({
+const initListSlice = createSlice({
     name: "initList",
     initialState,
     reducers: {
@@ -19,5 +19,5 @@ const initWListSlice = createSlice({
     }
 });
 
-export const { setInitListState } = initWListSlice.actions;
-export default initWListSlice.reducer;
+export const { setInitListState } = initListSlice.actions;
+export default initListSlice.reducer;

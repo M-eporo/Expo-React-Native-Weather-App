@@ -1,18 +1,15 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import { useNavigation } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, FlatList, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import Input from "../../../../src/components/Input";
 import { ResponseModal } from "../../../../src/components/ResponseModal";
 import { regionService } from "../../../../src/services/regionService";
-import { useAppSelector } from "../../../../src/store/hooks";
+import { useAppDispatch, useAppSelector } from "../../../../src/store/hooks";
 import { RootState } from "../../../../src/store/store";
-import { FavoriteRegion } from "../../../../src/types/favoriteRegion";
-import { fetch } from '../../../../src/db/dbService';
-import { seedForTest } from '../../../../src/db/seedForTest';
 import { getCachedWeather } from '../../../../src/services/cacheWeatherService';
 import { refreshWeather } from '../../../../src/services/refreshWeatherService';
-import { cachedListData } from '../../../../src/types/cacheWeather';
+import { deleteCachedListState, setCachedListState } from '../../../../src/store/slices/cacheDataSlice';
 
 type Rows = {
     id: number;
@@ -26,47 +23,16 @@ type Rows = {
 export default function ListScreen() {
     const [showModal, setShowModal] = useState(false);
     const navigation = useNavigation();
-    const listData = useAppSelector((state: RootState) => state.initData.initListState);
-    const currentWeather = useAppSelector((state: RootState) => state.currentData.currentWeather);
-
     const [rows, setRows] = useState<Rows[]>();
-   
+    const cacheData = useAppSelector((state:RootState) => state.cacheData.cachedListData);
+    const dispatch = useAppDispatch();
+
     useEffect(() => {
         navigation.setOptions({
             headerBackVisible: true,
             headerTitleAlign: "center",
         });
     }, []);
-
-    // useEffect(() => {
-    //     (async () => {
-
-    //         //await seedForTest();
-    //         const rows = await fetch<{id: number, region: string}>({
-    //             sql: "SELECT id, region FROM regions ORDER BY view_count DESC",
-    //         });
-    //         const p = new Promise((resolve) => {
-    //             setTimeout(() => resolve(rows), 1000);
-    //         });
-    //         p.then((rows) => {
-    //             console.log(rows);
-    //         })
-
-    //         const joined = await Promise.all(
-    //             rows.map( async (row) => {
-    //                 const cache = await fetch<{ payload: string, fetched_at: number }>({
-    //                     sql: "SELECT payload, fetched_at FROM cache_weather WHERE region_id = ?",
-    //                     params: [row.id]
-
-    //                 });
-    //                 const json = cache[0] ? JSON.parse(cache[0].payload) : null;
-    //                 return { id: row.id, region: row.region, temp: json?.current?.temp_c ?? null };
-    //             })
-    //         );
-    //         setRows(joined);
-    //     })();
-    // }, []);
-    // console.log(getrows);
 
     useEffect(() => {
         (async () => {
@@ -89,6 +55,7 @@ export default function ListScreen() {
             );
             //一覧を更新
             setRows(joined);
+            dispatch(setCachedListState(joined));
             //画面表示後にバックグラウンドでキャッシュを更新
             await refreshWeather(regions);
 
@@ -107,12 +74,14 @@ export default function ListScreen() {
                 })
             );
             setRows(updated);
+            dispatch(setCachedListState(joined));
         })()
     }, []);
 
-    const handleDeletePress = async (item: FavoriteRegion) => {
+    const handleDeletePress = async (id: number) => {
         try {
-            await regionService.deleteRegion(item.id);
+            await regionService.deleteRegion(id);
+            dispatch(deleteCachedListState(id));
         } catch(error) {
             Alert.alert("Error", "Failed in deleting Registered region.");
             console.log(error);
@@ -121,33 +90,33 @@ export default function ListScreen() {
 
     return (
         <View style={styles.container}>
-
             <View>
                 <Input setShowModal={setShowModal}/>
-                {/* <View>
-                    <ResponseModal showModal={showModal} setShowModal={setShowModal}/>
-                </View> */}
             </View>
-            <View>
-                {getrows ? getrows.map((row) => (
-                    <View>
-                        <Text>{row.id}</Text>
-                        <Text>{row.region}</Text>
-                    </View>
-                )): null}
-            </View>
-            <FlatList
-                style={styles.container}
-                data={listData}
-                renderItem={({ item }) => (
-                    <View style={styles.flatListItem}>
-                        <Text>{item.region}</Text>
+            
+                <FlatList
+                    style={styles.container}
+                    data={cacheData}
+                    renderItem={({ item }) => (
+                        item && 
+                        <View style={styles.flatListItem}>
+                            <View>
+                                <Text>id : {item.id}</Text>
+                                <Text>{item.region}</Text>
+                                <Text>{item.condition}</Text>
+                            </View>
+                            <View>
+                                <Text>{item.temp_c}℃</Text>
+                                <Text>MAX{item.max_temp}℃</Text>
+                                <Text>MIN{item.min_temp}℃</Text>
+                                <AntDesign name="delete" size={24} color="black" onPress={() => handleDeletePress(item.id)}/>
+                            </View>
+                        </View>
                         
-                        <AntDesign name="delete" size={24} color="black" onPress={() => handleDeletePress(item)}/>
-                    </View>
-                )}
-                keyExtractor={(item) => item.id.toString()}
-            />
+                    )}
+                    keyExtractor={(item) => String(item?.id)}
+                />
+            
             <ResponseModal showModal={showModal} setShowModal={setShowModal} />
         </View>
     );
@@ -161,6 +130,8 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         justifyContent: "space-between",
         paddingVertical: 8,
-        paddingHorizontal: 8
+        paddingHorizontal: 8,
+        borderBottomWidth: 1,
+        borderBottomColor: "#aaa"
     }
 })
